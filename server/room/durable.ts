@@ -4,6 +4,7 @@ import { DurableObject } from 'cloudflare:workers'
 import { createDb } from 'void/db'
 import { createRoom, dispatch, ROOM_TTL, saveFinalStats } from '#server/room/core'
 import { saveStats } from '#server/room/stats'
+import { initRoom, loadRoomWithGeneration, saveRoom } from '#server/room/storage'
 
 export interface Env {
   DB: Parameters<typeof createDb>[0]
@@ -26,20 +27,24 @@ function connection(ws: WebSocket): Connection {
 // One live game in production: its state survives restarts in the object's storage, and sockets hibernate between draws
 export class GameRoom extends DurableObject<Env> {
   private state: RoomState | undefined
+  private generation: number | undefined
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env)
     // Heartbeats are answered without waking the object
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'))
     ctx.blockConcurrencyWhile(async () => {
-      this.state = await ctx.storage.get<RoomState>('state')
+      const loaded = await loadRoomWithGeneration(ctx.storage)
+      this.state = loaded?.state
+      this.generation = loaded?.generation
     })
   }
 
   async init(id: string, host: string) {
     if (this.state) return false
     this.state = createRoom(id, host)
-    await this.ctx.storage.put('state', this.state)
+    await initRoom(this.ctx.storage, this.state)
+    this.generation = 0
     // Cards and claims are kept for a day at most
     await this.ctx.storage.setAlarm(this.state.createdAt + ROOM_TTL)
     return true
@@ -70,7 +75,9 @@ export class GameRoom extends DurableObject<Env> {
     return {
       state: this.state,
       connections: () => this.ctx.getWebSockets().map(connection),
-      save: () => this.ctx.storage.put('state', this.state),
+      save: async (changes) => {
+        this.generation = await saveRoom(this.ctx.storage, this.state!, changes, this.generation ?? null)
+      },
       clear: async () => {
         this.state = undefined
         await this.ctx.storage.deleteAlarm()

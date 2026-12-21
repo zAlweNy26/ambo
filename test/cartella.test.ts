@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { generateCartella } from '#shared/utils/cartella'
 
 describe('generateCartella', () => {
@@ -26,6 +26,23 @@ describe('generateCartella', () => {
             : col * 10 + 9)
         }
       }
+    }
+  })
+
+  it('does not use Math.random', () => {
+    // The cartelle are dealt from crypto.getRandomValues, never the predictable Math.random
+    const spy = vi.spyOn(Math, 'random').mockImplementation(() => {
+      throw new Error('Math.random must not be used')
+    })
+    try {
+      for (let k = 0; k < 200; k++) {
+        const cells = generateCartella()
+        expect(cells).toHaveLength(27)
+        expect(new Set(cells.filter(n => n !== 0)).size).toBe(15)
+      }
+    }
+    finally {
+      spy.mockRestore()
     }
   })
 })

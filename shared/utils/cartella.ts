@@ -1,4 +1,4 @@
-import { randomInt } from 'es-toolkit'
+import { cryptoRandomInt as randomInt } from './random'
 
 // One try at a 3×9 cartella: five numbers per row, at most two per column, columns sorted top to bottom.
 // Returns undefined when the first two rows took the same five columns and the third row has no room.

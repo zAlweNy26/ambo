@@ -1,3 +1,4 @@
+import type { RoomChanges } from '#server/room/storage'
 import type { ClientMessage, Player, ServerMessage } from '#shared/types/room'
 import type { Prize, Split, Winner } from '#shared/utils/claim'
 import type { Smorfia } from '#shared/utils/smorfia'
@@ -5,6 +6,7 @@ import { z } from 'zod'
 import { generateCartella, TABELLONE, TABELLONE_ID } from '#shared/utils/cartella'
 import { earnedSince, isPrizeClosed, isPrizeOn, isTombolinoOpen, PRIZES } from '#shared/utils/claim'
 import { shortId } from '#shared/utils/player'
+import { cryptoRandom } from '#shared/utils/random'
 import { SMORFIE } from '#shared/utils/smorfia'
 
 // The rules of one live game, with no Cloudflare code: the Durable Object (production) and the in-memory
@@ -54,8 +56,8 @@ export interface Outcome {
   reply: ServerMessage[]
   broadcast: ServerMessage[]
   session?: Session
-  // The state changed and must be saved
-  changed?: boolean
+  // What changed and must be saved
+  changed?: RoomChanges
   // The host ended the game: forget everything
   end?: boolean
 }
@@ -140,8 +142,6 @@ export function playersOf(state: RoomState): Player[] {
   }))
 }
 
-const cryptoRandom = () => crypto.getRandomValues(new Uint32Array(1))[0]! / 2 ** 32
-
 const only = (...reply: ServerMessage[]): Outcome => ({ reply, broadcast: [] })
 const forbidden = only({ type: 'error', reason: 'forbidden' })
 
@@ -169,7 +169,10 @@ export function handle(state: RoomState, session: Session, msg: ClientMessage, r
 
     case 'join': {
       const { player } = msg
+      // A socket already playing as someone cannot join as another player
+      if (session.player && session.player !== player) return forbidden
       const joined = state.players[player]
+      const fromPrevious = !joined && state.previous?.[player] !== undefined
       // Cards are dealt once, keeping last round's; before the first draw another number adds or drops cartelle at the end
       let cards = joined ?? state.previous?.[player] ?? []
       const deal = !joined || (cards.length !== msg.cards && state.extractions.length === 0)
@@ -180,6 +183,10 @@ export function handle(state: RoomState, session: Session, msg: ClientMessage, r
           ...Array.from({ length: msg.cards - cards.length }, generateCartella),
         ]
         state.players[player] = cards
+        if (fromPrevious && state.previous) {
+          delete state.previous[player]
+          if (!Object.keys(state.previous).length) delete state.previous
+        }
       }
       return {
         reply: [
@@ -198,15 +205,25 @@ export function handle(state: RoomState, session: Session, msg: ClientMessage, r
             ]
           : [],
         session: { player },
-        changed: deal,
+        changed: deal
+          ? {
+              players: [player],
+              ...(fromPrevious
+                ? {
+                    moved: [player],
+                  }
+                : {}),
+            }
+          : undefined,
       }
     }
 
     // Before the first draw a player swaps one cartella for a new one, adds one right after the last, or removes one
     case 'deal': {
-      const cards = session.player && state.players[session.player]
+      const player = session.player
+      const cards = player && state.players[player]
       // Ignored rather than refused: an error makes the phone drop the room
-      if (!cards || state.extractions.length || msg.card > cards.length) return only()
+      if (!player || !cards || state.extractions.length || msg.card > cards.length) return only()
       if (!msg.remove) cards[msg.card] = generateCartella()
       // Everyone keeps at least one cartella
       else if (msg.card < cards.length && cards.length > 1) cards.splice(msg.card, 1)
@@ -225,7 +242,9 @@ export function handle(state: RoomState, session: Session, msg: ClientMessage, r
             players: playersOf(state),
           },
         ],
-        changed: true,
+        changed: {
+          players: [player],
+        },
       }
     }
 
@@ -241,7 +260,7 @@ export function handle(state: RoomState, session: Session, msg: ClientMessage, r
         broadcast: [
           { type: 'draw', number },
         ],
-        changed: true,
+        changed: { meta: true },
       }
     }
 
@@ -260,7 +279,7 @@ export function handle(state: RoomState, session: Session, msg: ClientMessage, r
             price: msg.price,
           },
         ],
-        changed: true,
+        changed: { meta: true },
       }
 
     case 'smirk':
@@ -269,7 +288,7 @@ export function handle(state: RoomState, session: Session, msg: ClientMessage, r
       return {
         reply: [],
         broadcast: [msg],
-        changed: true,
+        changed: { meta: true },
       }
 
     case 'claim': {
@@ -320,7 +339,7 @@ export function handle(state: RoomState, session: Session, msg: ClientMessage, r
             winners: winnersOf(state),
           },
         ],
-        changed: true,
+        changed: { meta: true },
       }
     }
 
@@ -337,7 +356,7 @@ export function handle(state: RoomState, session: Session, msg: ClientMessage, r
         broadcast: [
           { type: 'round' },
         ],
-        changed: true,
+        changed: { meta: true, round: true },
       }
 
     case 'close':
@@ -363,7 +382,7 @@ export interface Connection {
 export interface RoomHost {
   state: RoomState | undefined
   connections: () => Connection[]
-  save: () => Promise<void>
+  save: (changes: RoomChanges) => Promise<void>
   // Forget the game and close every socket
   clear: () => Promise<void>
   stats: () => Promise<void>
@@ -375,7 +394,7 @@ export async function dispatch(room: RoomHost, conn: Connection, raw: string) {
   if (!room.state) return conn.send({ type: 'error', reason: 'not-found' })
   const out = handle(room.state, conn.session, msg)
   if (out.session) conn.setSession(out.session)
-  if (out.changed) await room.save()
+  if (out.changed) await room.save(out.changed)
   out.reply.forEach(conn.send)
   for (const message of out.broadcast) room.connections().forEach(c => c.send(message))
   if (out.end) {

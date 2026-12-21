@@ -76,12 +76,26 @@ describe('handle', () => {
     expect(first.reply[0]).toMatchObject({ type: 'state', cards: state.players[P1] })
     expect(state.players[P1]).toHaveLength(2)
     const again = handle(state, {}, { type: 'join', player: P1, cards: 2 })
-    expect(again.changed).toBe(false)
+    expect(again.changed).toBeUndefined()
     handle(state, {}, { type: 'join', player: P1, cards: 3 })
     expect(state.players[P1]).toHaveLength(3)
     state.extractions.push(5)
     handle(state, {}, { type: 'join', player: P1, cards: 1 })
     expect(state.players[P1]).toHaveLength(3)
+  })
+
+  it('refuses to join as another player from a socket already bound to a player', () => {
+    const state = createRoom('abcd1234', HOST)
+    handle(state, {}, { type: 'join', player: P1, cards: 1 })
+    const out = handle(state, { player: P1 }, { type: 'join', player: P2, cards: 1 })
+    expect(out.reply).toEqual([
+      { type: 'error', reason: 'forbidden' },
+    ])
+    expect(out.session).toBeUndefined()
+    expect(out.changed).toBeUndefined()
+    expect(state.players[P2]).toBeUndefined()
+    expect(Object.keys(state.players)).toEqual([P1])
+    expect(handle(state, { player: P1 }, { type: 'join', player: P1, cards: 1 }).reply[0]).toMatchObject({ type: 'state' })
   })
 
   it('lists players by short ID and cartelle, never by full player ID', () => {
@@ -264,7 +278,9 @@ describe('handle', () => {
     const state = room()
     handle(state, {}, { type: 'join', player: P1, cards: 2 })
     const second = state.players[P1]![1]
-    expect(handle(state, { player: P1 }, { type: 'deal', card: 0 }).changed).toBe(true)
+    expect(handle(state, { player: P1 }, { type: 'deal', card: 0 }).changed).toEqual({
+      players: [P1],
+    })
     expect(state.players[P1]![0]).not.toEqual(CARD)
     expect(state.players[P1]![1]).toBe(second)
     expect(handle(state, { player: P1 }, { type: 'deal', card: 2 }).broadcast).toEqual([
@@ -405,5 +421,142 @@ describe('dispatch', () => {
     expect(sent.a).toEqual([
       { type: 'error', reason: 'not-found' },
     ])
+  })
+})
+
+describe('handle changes (characterization)', () => {
+  it('reports only the keys each message changes', () => {
+    const state = createRoom('abcd1234', HOST)
+    // Bindings do not change the room
+    expect(handle(state, {}, { type: 'host', host: P1 }).changed).toBeUndefined()
+    expect(handle(state, {}, { type: 'host', host: HOST }).changed).toBeUndefined()
+    // Joining deals once, then the same request is not a change
+    expect(handle(state, {}, { type: 'join', player: P1, cards: 1 }).changed).toEqual({
+      players: [P1],
+    })
+    expect(handle(state, {}, { type: 'join', player: P1, cards: 1 }).changed).toBeUndefined()
+    // Changing the number of cartelle before the first draw rewrites that player
+    expect(handle(state, {}, { type: 'join', player: P1, cards: 2 }).changed).toEqual({
+      players: [P1],
+    })
+    // Swapping or removing a cartella rewrites that player
+    expect(handle(state, { player: P1 }, { type: 'deal', card: 0 }).changed).toEqual({
+      players: [P1],
+    })
+    expect(handle(state, { player: P1 }, { type: 'deal', card: 1, remove: true }).changed).toEqual({
+      players: [P1],
+    })
+    // Ignored or forbidden messages are not changes
+    expect(handle(state, { player: P1 }, { type: 'deal', card: 5 }).changed).toBeUndefined()
+    expect(handle(state, { player: P1 }, { type: 'draw' }).changed).toBeUndefined()
+    expect(handle(state, { host: true }, { type: 'host', host: HOST }).changed).toBeUndefined()
+    // A draw rewrites only the room metadata, but a rejoin started before it is not a change
+    expect(handle(state, { host: true }, { type: 'draw' }, () => 0).changed).toEqual({ meta: true })
+    expect(handle(state, {}, { type: 'join', player: P1, cards: 2 }).changed).toBeUndefined()
+    // Host settings are metadata changes
+    expect(handle(state, { host: true }, { type: 'prize', total: 10, price: 0.5 }).changed).toEqual({ meta: true })
+    expect(handle(state, { host: true }, { type: 'smirk', smirk: 'romana' }).changed).toEqual({ meta: true })
+    // Invalid and repeated claims are not changes
+    expect(handle(state, { player: P1 }, { type: 'claim', card: 0, prize: 'ambo' }).changed).toBeUndefined()
+    state.players[P1] = [CARD]
+    state.extractions.push(4, 21)
+    expect(handle(state, { player: P1 }, { type: 'claim', card: 0, prize: 'ambo' }).changed).toEqual({ meta: true })
+    expect(handle(state, { player: P1 }, { type: 'claim', card: 0, prize: 'ambo' }).changed).toBeUndefined()
+    // A new round rewrites metadata and moves players to previous
+    expect(handle(state, { player: P1 }, { type: 'round' }).changed).toBeUndefined()
+    expect(handle(state, { host: true }, { type: 'round' }).changed).toEqual({ meta: true, round: true })
+    // Closing is not a save; it clears the room
+    const closing = handle(state, { host: true }, { type: 'close' })
+    expect(closing.changed).toBeUndefined()
+    expect(closing.end).toBe(true)
+  })
+
+  it('draws nothing once all 90 numbers are out', () => {
+    const state = createRoom('abcd1234', HOST)
+    state.extractions = Array.from({ length: 90 }, (_, i) => i + 1)
+    expect(handle(state, { host: true }, { type: 'draw' }).changed).toBeUndefined()
+  })
+
+  it('keeps last round\'s cartelle and settings across a round and rejoin', () => {
+    const state = createRoom('abcd1234', HOST)
+    handle(state, {}, { type: 'join', player: P1, cards: 2 })
+    const dealt = structuredClone(state.players[P1])
+    handle(state, { host: true }, {
+      type: 'prize',
+      total: 10,
+      split: {
+        ambo: 0,
+        terna: 10,
+        quaterna: 10,
+        cinquina: 20,
+        tombola: 40,
+        tombolino: 20,
+      },
+      price: 0.5,
+    })
+    handle(state, { host: true }, { type: 'smirk', smirk: 'romana' })
+    handle(state, { host: true }, { type: 'round' })
+    expect(state.players).toEqual({})
+    expect(state.previous?.[P1]).toEqual(dealt)
+    handle(state, {}, { type: 'join', player: P1, cards: 2 })
+    expect(state.players[P1]).toEqual(dealt)
+    // Rejoining moves the cartelle out of previous instead of copying them
+    expect(state.previous).toBeUndefined()
+    // JSON roundtrip preserves the whole state
+    expect(JSON.parse(JSON.stringify(state))).toEqual(state)
+    // Settings survive the round
+    expect(state).toMatchObject({ prize: 10, price: 0.5, smirk: 'romana' })
+  })
+
+  it('moves last round\'s cartelle out of previous, and a second round starts clean', () => {
+    const state = createRoom('abcd1234', HOST)
+    handle(state, {}, { type: 'join', player: P1, cards: 2 })
+    handle(state, {}, { type: 'join', player: P2, cards: 1 })
+    const p1Cards = structuredClone(state.players[P1])
+    const p2Cards = structuredClone(state.players[P2])
+    handle(state, { host: true }, { type: 'round' })
+    expect(state.previous).toEqual({ [P1]: p1Cards, [P2]: p2Cards })
+    // One rejoin moves only that player and leaves the other in previous
+    const rejoin = handle(state, {}, { type: 'join', player: P1, cards: 2 })
+    expect(rejoin.changed).toEqual({
+      players: [P1],
+      moved: [P1],
+    })
+    expect(state.players[P1]).toEqual(p1Cards)
+    expect(state.previous).toEqual({ [P2]: p2Cards })
+    // A second round moves current players to previous and drops those who did not rejoin
+    handle(state, { host: true }, { type: 'round' })
+    expect(state.previous).toEqual({ [P1]: p1Cards })
+    expect(state.players).toEqual({})
+    const again = handle(state, {}, { type: 'join', player: P1, cards: 2 })
+    expect(again.reply[0]).toMatchObject({ type: 'state', cards: p1Cards })
+    expect(state.previous).toBeUndefined()
+    // Cards from previous are never handed to a player who was not in the current round
+    handle(state, {}, { type: 'join', player: P2, cards: 1 })
+    expect(state.players[P2]).toHaveLength(1)
+    expect(state.players[P2]).not.toEqual(p2Cards)
+  })
+
+  it('still claims prizes after a round and rejoin', () => {
+    const state = createRoom('abcd1234', HOST)
+    // Rig the dealt cartella to the sample so the winning rows are known
+    handle(state, {}, { type: 'join', player: P1, cards: 1 })
+    state.players[P1] = [CARD]
+    handle(state, { host: true }, { type: 'round' })
+    handle(state, {}, { type: 'join', player: P1, cards: 1 })
+    expect(state.players[P1]).toEqual([CARD])
+    handle(state, { host: true }, { type: 'prize', total: 10 })
+    state.extractions.push(4, 21)
+    expect(handle(state, { player: P1 }, { type: 'claim', card: 0, prize: 'ambo' })).toMatchObject({
+      reply: [
+        { type: 'claim', prize: 'ambo', ok: true },
+      ],
+      changed: { meta: true },
+    })
+    const again = handle(state, { player: P1 }, { type: 'claim', card: 0, prize: 'ambo' })
+    expect(again.reply).toEqual([
+      { type: 'claim', prize: 'ambo', ok: true },
+    ])
+    expect(again.changed).toBeUndefined()
   })
 })
