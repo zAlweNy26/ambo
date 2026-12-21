@@ -38,7 +38,9 @@
     "share": "Part du prix {prize}",
     "splitTotal": "Les parts font {0} %, les montants sont donc ajustés à la cagnotte. Mettez un prix à 0 % pour ne pas le jouer.",
     "autoDraw": "Tirage automatique",
-    "drawEvery": "Secondes entre les tirages"
+    "drawEvery": "Secondes entre les tirages",
+    "drawnAnnouncement": "Numéro {n} tiré",
+    "stateSummary": "{n} numéros tirés sur 90"
   },
   "button": {
     "backHome": "Retour à l’@:header.home",
@@ -60,7 +62,8 @@
     "redeal": "Changer le carton {0}",
     "changeHint": "Vous pouvez les changer jusqu’au premier numéro tiré.",
     "add": "Ajouter un carton",
-    "remove": "Retirer le carton {0}"
+    "remove": "Retirer le carton {0}",
+    "emptyCell": "Case vide"
   },
   "contacts": {
     "role": "Chef de projet\nDéveloppeur full-stack",
@@ -115,7 +118,9 @@
     "terna": "Trois sur la même ligne",
     "quaterna": "Quatre sur la même ligne",
     "cinquina": "Une ligne complète : les cinq numéros",
-    "tombola": "Les quinze numéros d’un carton"
+    "tombola": "Les quinze numéros d’un carton",
+    "codeLabel": "Code de la partie",
+    "codeHelp": "Saisissez le code à 8 caractères partagé par l’hôte."
   },
   "language": {
     "toggle": "Changer de langue"

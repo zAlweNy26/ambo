@@ -64,7 +64,9 @@
     "terna": "Three on the same row",
     "quaterna": "Four on the same row",
     "cinquina": "A full row: all five numbers",
-    "tombola": "All fifteen numbers of a card"
+    "tombola": "All fifteen numbers of a card",
+    "codeLabel": "Game code",
+    "codeHelp": "Enter the 8-character code shared by the host."
   },
   "contacts": {
     "role": "Project Manager\nFull-Stack Developer",
@@ -102,7 +104,9 @@
     "share": "{prize} share",
     "splitTotal": "Shares add up to {0}%, so amounts are scaled to the pool. Set a prize to 0% to skip it.",
     "autoDraw": "Automatic draw",
-    "drawEvery": "Seconds between draws"
+    "drawEvery": "Seconds between draws",
+    "drawnAnnouncement": "Number {n} drawn",
+    "stateSummary": "{n} of 90 numbers drawn"
   },
   "cards": {
     "autoMark": "Mark drawn numbers automatically",
@@ -117,7 +121,8 @@
     "redeal": "Change card {0}",
     "changeHint": "You can change them until the first number is drawn.",
     "add": "Add a card",
-    "remove": "Remove card {0}"
+    "remove": "Remove card {0}",
+    "emptyCell": "Empty cell"
   },
   "pwa": {
     "installTitle": "Do you want to install it as an app?",

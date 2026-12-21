@@ -38,7 +38,9 @@
     "share": "Anteil {prize}",
     "splitTotal": "Die Anteile ergeben {0} %, die Beträge werden auf den Topf umgerechnet. Setze einen Gewinn auf 0 %, um ihn auszulassen.",
     "autoDraw": "Automatisch ziehen",
-    "drawEvery": "Sekunden zwischen den Ziehungen"
+    "drawEvery": "Sekunden zwischen den Ziehungen",
+    "drawnAnnouncement": "Zahl {n} gezogen",
+    "stateSummary": "{n} von 90 Zahlen gezogen"
   },
   "button": {
     "backHome": "Zurück zur @:header.home",
@@ -60,7 +62,8 @@
     "redeal": "Karte {0} tauschen",
     "changeHint": "Du kannst sie bis zur ersten gezogenen Zahl ändern.",
     "add": "Karte hinzufügen",
-    "remove": "Karte {0} entfernen"
+    "remove": "Karte {0} entfernen",
+    "emptyCell": "Leeres Feld"
   },
   "contacts": {
     "role": "Projektleiter\nFull-Stack-Entwickler",
@@ -115,7 +118,9 @@
     "terna": "Drei in derselben Reihe",
     "quaterna": "Vier in derselben Reihe",
     "cinquina": "Eine volle Reihe: alle fünf Zahlen",
-    "tombola": "Alle fünfzehn Zahlen einer Karte"
+    "tombola": "Alle fünfzehn Zahlen einer Karte",
+    "codeLabel": "Spielcode",
+    "codeHelp": "Gib den 8-stelligen Code ein, den der Gastgeber geteilt hat."
   },
   "language": {
     "toggle": "Sprache wechseln"

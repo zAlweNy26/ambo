@@ -29,7 +29,6 @@ Package manager is **bun**.
 - **Deploy target:** Cloudflare Workers through **Void** (`void.config.ts`, `voidPlugin()` in `nuxt.config.ts`). Bindings:
   - **Durable Objects:** each live game is a `GameRoom` (`ROOMS` binding, `server/room/durable.ts`), named by its game ID. It holds the draws, players, the cartelle it dealt, and claims. Clients talk to it over a WebSocket at `/room/<id>`. An alarm deletes everything after 24h.
   - **D1** (`db/schema.ts`, imported as `@schema`) stores game stats. The room writes them once, when the host closes the game or its 24h alarm expires it (`server/room/stats.ts`).
-  - Nuxt Content also uses the D1 binding (`content/terms_*.md`).
   - One Worker only. The custom entry `server/room/entry.ts`, set for the `cloudflare-module` build in `nuxt.config.ts`, exports `GameRoom` and routes `/room/<id>` to it before Nuxt. `void.config.ts` declares the binding and class migration, and deploys in `atomic` mode.
 - **Game rules** live in `server/room/core.ts`. This module is pure, has no Cloudflare code, and is tested in `test/room.test.ts`. `dispatch` feeds every socket message through `handle`.
   - Production runs it in the Durable Object.

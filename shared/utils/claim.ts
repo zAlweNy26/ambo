@@ -66,8 +66,33 @@ export function hasPrize(card: number[], drawn: number[], prize: Prize) {
 
 // How many numbers had been drawn when a dealt cartella first earned the prize; undefined if it hasn't yet
 export function earnedSince(card: number[], drawn: number[], prize: Prize) {
-  for (let k = 0; k <= drawn.length; k++)
-    if (hasPrize(card, drawn.slice(0, k), prize)) return k
+  // When each drawn number first appeared, in a single pass over the draws
+  const order = new Map<number, number>()
+  for (let i = 0; i < drawn.length; i++) {
+    const number = drawn[i]!
+    if (!order.has(number)) order.set(number, i + 1)
+  }
+  // For each row, the draw counts at which its numbers appeared, in order
+  const rows = [0, 1, 2].map(r => card.slice(r * 9, r * 9 + 9)
+    .filter(n => n !== 0)
+    .map(n => order.get(n))
+    .filter((t): t is number => t !== undefined)
+    .sort((a, b) => a - b))
+  if (prize === 'tombola' || prize === 'tombolino') {
+    // The whole cartella needs all five numbers of every row
+    const completed = rows.map(times => times.length >= 5
+      ? times[4]
+      : undefined)
+    if (completed.includes(undefined)) return
+    return Math.max(...completed as number[])
+  }
+  const need = PRIZE_COUNT[prize]
+  const candidates = rows
+    .map(times => times[need - 1])
+    .filter((t): t is number => t !== undefined)
+  return candidates.length
+    ? Math.min(...candidates)
+    : undefined
 }
 
 // A prize is closed once it, or a bigger one, was claimed on an earlier draw; claims on the same draw share it. A late

@@ -64,7 +64,9 @@
     "terna": "Tre sulla stessa riga",
     "quaterna": "Quattro sulla stessa riga",
     "cinquina": "Una riga completa: tutti e cinque i numeri",
-    "tombola": "Tutti i quindici numeri di una cartella"
+    "tombola": "Tutti i quindici numeri di una cartella",
+    "codeLabel": "Codice partita",
+    "codeHelp": "Inserisci il codice di 8 caratteri condiviso da chi tiene il tabellone."
   },
   "contacts": {
     "role": "Project Manager\nSviluppatore full-stack",
@@ -102,7 +104,9 @@
     "share": "Quota {prize}",
     "splitTotal": "Le quote sommano al {0}%, quindi gli importi sono riproporzionati al montepremi. Metti un premio a 0% per non giocarlo.",
     "autoDraw": "Estrazione automatica",
-    "drawEvery": "Secondi tra le estrazioni"
+    "drawEvery": "Secondi tra le estrazioni",
+    "drawnAnnouncement": "Numero {n} estratto",
+    "stateSummary": "{n} numeri estratti su 90"
   },
   "cards": {
     "autoMark": "Segna in automatico i numeri estratti",
@@ -117,7 +121,8 @@
     "redeal": "Cambia la cartella {0}",
     "changeHint": "Puoi cambiarle fino alla prima estrazione.",
     "add": "Aggiungi una cartella",
-    "remove": "Elimina la cartella {0}"
+    "remove": "Elimina la cartella {0}",
+    "emptyCell": "Cella vuota"
   },
   "pwa": {
     "installTitle": "Vuoi installarla come app?",

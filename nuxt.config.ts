@@ -1,5 +1,6 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
 import { resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
 import { voidPlugin } from 'void'
 
 export default defineNuxtConfig({
@@ -15,7 +16,6 @@ export default defineNuxtConfig({
     '@nuxtjs/seo',
     '@nuxt/ui',
     '@nuxt/eslint',
-    '@nuxt/content',
     // `_` prefix keeps es-toolkit out of the use* namespace (its default `use` overrides useHead, useDebounce, useThrottle…)
     [
       'nuxt-es-toolkit',
@@ -81,19 +81,6 @@ export default defineNuxtConfig({
     layoutTransition: {
       name: 'layout',
       mode: 'out-in',
-    },
-  },
-
-  content: {
-    database: {
-      type: 'd1',
-      bindingName: 'DB',
-    },
-    experimental: {
-      sqliteConnector: 'native',
-    },
-    renderer: {
-      anchorLinks: false,
     },
   },
 
@@ -235,9 +222,28 @@ export default defineNuxtConfig({
       ],
     },
     generateSW: {
-      globPatterns: ['**/*.{js,css,html,png,svg,ico}'],
+      // App shell and home; route chunks for cards and board are added below only
+      globPatterns: ['index.html', '**/*.{js,css,png,svg,ico}'],
       // Share card for crawlers only, not worth precaching on players' phones
       globIgnores: ['og-image.png'],
+      runtimeCaching: [
+        {
+          urlPattern: /\/_nuxt\/.*\.(?:js|css|woff2)$/,
+          handler: 'CacheFirst',
+          options: {
+            cacheName: 'nuxt-assets',
+            expiration: { maxEntries: 100, maxAgeSeconds: 30 * 24 * 60 * 60 },
+          },
+        },
+        {
+          urlPattern: /\.(?:png|jpe?g|webp|svg|ico)$/,
+          handler: 'CacheFirst',
+          options: {
+            cacheName: 'images',
+            expiration: { maxEntries: 30, maxAgeSeconds: 30 * 24 * 60 * 60 },
+          },
+        },
+      ],
     },
     client: {
       installPrompt: true,
@@ -255,5 +261,22 @@ export default defineNuxtConfig({
     '/': { prerender: true },
     '/contacts': { prerender: true },
     '/terms': { prerender: true },
+  },
+
+  hooks: {
+    // Keep prerendered legal and contact pages, and their route chunks, out of the precache
+    'pwa:beforeBuildServiceWorker': async function (options) {
+      const manifestPath = resolve(import.meta.dirname, '.nuxt/dist/server/client.manifest.mjs')
+      const manifest = (await import(/* @vite-ignore */ `${pathToFileURL(manifestPath).href}?t=${Date.now()}`) as {
+        default: Record<string, { file?: string }>
+      }).default
+      const kept = new Set(['pages/index.vue', 'pages/cards.vue', 'pages/board.vue'])
+      const ignores = options.generateSW?.globIgnores
+      if (!ignores) return
+      for (const [key, entry] of Object.entries(manifest)) {
+        if (key.startsWith('pages/') && !kept.has(key) && entry.file)
+          ignores.push(`_nuxt/${entry.file}`)
+      }
+    },
   },
 })

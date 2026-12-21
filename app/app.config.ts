@@ -38,9 +38,9 @@ export default defineAppConfig({
     },
     card: {
       slots: {
-        header: 'p-2 sm:p-4',
-        body: 'p-2 sm:p-4',
-        footer: 'p-2 sm:p-4',
+        header: 'p-3 sm:p-4',
+        body: 'p-3 sm:p-4',
+        footer: 'p-3 sm:p-4',
       },
     },
   },

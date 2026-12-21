@@ -1,13 +1,11 @@
 <script setup lang="ts">
-import * as locales from '@nuxt/ui/locale'
-
 const { locale, t } = useI18n()
 const route = useRoute()
 const { title } = useAppConfig()
 
 const name = computed(() => route.name)
-const lang = computed(() => locales[locale.value].code)
-const dir = computed(() => locales[locale.value].dir)
+const lang = computed(() => uiLocales[locale.value].code)
+const dir = computed(() => uiLocales[locale.value].dir)
 
 const seoTitle = computed(() => name.value && name.value !== 'index'
   ? t(`header.${String(name.value)}`)

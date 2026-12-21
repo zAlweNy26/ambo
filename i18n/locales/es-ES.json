@@ -38,7 +38,9 @@
     "share": "Parte de {prize}",
     "splitTotal": "Las partes suman el {0}%, así que los importes se ajustan al bote. Pon un premio a 0% para no jugarlo.",
     "autoDraw": "Extracción automática",
-    "drawEvery": "Segundos entre extracciones"
+    "drawEvery": "Segundos entre extracciones",
+    "drawnAnnouncement": "Número {n} sacado",
+    "stateSummary": "{n} números sacados de 90"
   },
   "button": {
     "backHome": "Volver a @:header.home",
@@ -60,7 +62,8 @@
     "redeal": "Cambiar el cartón {0}",
     "changeHint": "Puedes cambiarlos hasta que salga el primer número.",
     "add": "Añadir un cartón",
-    "remove": "Quitar el cartón {0}"
+    "remove": "Quitar el cartón {0}",
+    "emptyCell": "Casilla vacía"
   },
   "contacts": {
     "role": "Jefe de proyecto\nDesarrollador full-stack",
@@ -115,7 +118,9 @@
     "terna": "Tres en la misma fila",
     "quaterna": "Cuatro en la misma fila",
     "cinquina": "Una fila completa: los cinco números",
-    "tombola": "Los quince números de un cartón"
+    "tombola": "Los quince números de un cartón",
+    "codeLabel": "Código de la partida",
+    "codeHelp": "Introduce el código de 8 caracteres que compartió el anfitrión."
   },
   "language": {
     "toggle": "Cambiar idioma"

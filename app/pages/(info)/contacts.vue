@@ -42,7 +42,7 @@ const { title } = useAppConfig()
         <template v-if="member.avatar" #header>
           <img :alt="member.name" :src="member.avatar" class="size-24 rounded-2xl md:size-32" width="128" height="128">
         </template>
-        <h2 class="font-bold">
+        <h2 class="font-semibold">
           {{ member.name }}
         </h2>
         <p class="whitespace-pre-wrap text-sm">

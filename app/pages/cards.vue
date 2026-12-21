@@ -270,7 +270,7 @@ const myId = computed(() => shortId(player.value))
 
     <div class="grid w-full justify-items-center gap-5 lg:grid-cols-2">
       <div v-for="(card, ci) in cards" :key="ci" class="panel w-full max-w-xl overflow-hidden border-[var(--print-line)]">
-        <div class="flex h-10 items-center justify-between bg-primary px-4 text-xs text-white">
+        <div class="card-bar flex h-10 items-center justify-between bg-primary px-4 text-xs text-white">
           <span class="flex items-center gap-1 font-medium tabular-nums">
             #{{ ci + 1 }}
             <UButton v-if="canDeal" size="xs" color="neutral" variant="link" icon="i-tabler-refresh"
@@ -279,7 +279,7 @@ const myId = computed(() => shortId(player.value))
                      class="text-white hover:text-white/80" :aria-label="$t('cards.remove', [ci + 1])" @click="deal(ci, true)" />
           </span>
           <UButton v-if="claimable[ci]" size="xs" color="neutral" icon="i-tabler-trophy"
-                   class="bg-white font-bold capitalize text-tombola-700 hover:bg-white/90 motion-safe:animate-pulse"
+                   class="bg-white font-semibold capitalize text-tombola-700 hover:bg-white/90 motion-safe:animate-pulse"
                    :label="`${claimable[ci]}!`" @click="claim(ci)" />
           <span class="tabular-nums text-white">{{ signedNumbers[ci]?.length ?? 0 }}/15</span>
         </div>
@@ -292,6 +292,7 @@ const myId = computed(() => shortId(player.value))
                     ni < 18 && 'border-b',
                   ]"
                   :disabled="number === 0" :aria-pressed="number !== 0 ? signedNumbers[ci]?.includes(number) : undefined"
+                  :aria-label="cellLabel(number, $t)"
                   :data-state="signedNumbers[ci]?.includes(number) ? 'on' : undefined"
                   @click="tapNumber(number)">
             {{ number !== 0 ? number : '' }}

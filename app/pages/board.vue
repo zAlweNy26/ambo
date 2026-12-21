@@ -272,7 +272,7 @@ watch(canDraw, ok => ok || (autoDraw.value = false))
           <UButton square variant="soft" color="neutral" icon="i-tabler-qrcode" :aria-label="$t('board.qr')" :disabled="!gameId" />
           <template #body>
             <div class="flex flex-col items-center gap-4">
-              <div class="w-full max-w-80 rounded-xl bg-white p-2 [&>svg]:size-full" role="img" :aria-label="joinUrl" v-html="qrCode" />
+              <div class="w-full max-w-80 rounded-2xl bg-white p-2 [&>svg]:size-full" role="img" :aria-label="joinUrl" v-html="qrCode" />
               <span class="text-3xl font-semibold tracking-wide tabular-nums">{{ gameId }}</span>
             </div>
           </template>
@@ -323,6 +323,9 @@ watch(canDraw, ok => ok || (autoDraw.value = false))
       </div>
 
       <div class="panel grid select-none border-[var(--print-line)] sm:grid-cols-2 lg:row-span-2 xl:row-span-1">
+        <p class="sr-only">
+          {{ $t('board.stateSummary', { n: extractedNumbers.length }) }}
+        </p>
         <div v-for="(card, index) in cards" :key="index" class="print grid grid-cols-5 gap-x-1.5 gap-y-1 p-3 sm:p-4"
              :class="[index % 2 === 0 && 'sm:border-e', index < 5 && 'border-b', index >= 4 && 'sm:border-b-0']">
           <span v-for="number in card" :key="number" class="numero print h-11 text-lg sm:h-13 sm:text-xl"
@@ -351,7 +354,7 @@ watch(canDraw, ok => ok || (autoDraw.value = false))
             <div v-if="settings.split || isPrizeOn(name)" class="flex items-center justify-between gap-2 py-1.5">
               <dt class="text-muted">
                 <span class="capitalize">{{ name }}</span>
-                <span v-for="(w, i) in wonPrizes[name]" :key="i" class="block text-xs font-medium text-highlighted">
+                <span v-for="(w, i) in wonPrizes[name]" :key="i" class="block text-sm font-medium text-highlighted">
                   <UIcon name="i-tabler-trophy" class="size-3.5 align-[-2px] text-primary" />
                   {{ w.player }}<template v-if="wonPrizes[name].length > 1"> · {{ $n(w.amount, 'currency') }}</template>
                 </span>
@@ -364,7 +367,7 @@ watch(canDraw, ok => ok || (autoDraw.value = false))
             </div>
           </template>
         </dl>
-        <p v-if="splitTotal !== 100" class="text-xs text-warning">
+        <p v-if="splitTotal !== 100" class="text-sm text-primary">
           {{ $t('board.splitTotal', [splitTotal]) }}
         </p>
         <div class="flex flex-col gap-2 border-t border-default pt-4">

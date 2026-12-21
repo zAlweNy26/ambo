@@ -23,7 +23,6 @@
   },
   "dependencies": {
     "@formkit/auto-animate": "^0.11.0",
-    "@nuxt/content": "^3.17.0",
     "@nuxt/ui": "4.13.3",
     "@nuxtjs/i18n": "10.8.0",
     "@nuxtjs/seo": "^6.2.1",

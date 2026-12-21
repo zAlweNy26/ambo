@@ -2,6 +2,7 @@
 import napoletana from '~/assets/napoletana.json'
 
 const { title } = useAppConfig()
+const { t, n: formatNumber } = useI18n()
 
 const gameId = useRouteQuery<string>('id', '')
 // Codes are lowercase hex: forgive capitals and spaces from pasting
@@ -11,6 +12,13 @@ const valid = computed(() => /^[0-9a-f]{8}$/.test(code.value))
 const price = computedAsync(async () => valid.value
   ? (await $fetch<{ price?: number }>(`/api/game/${code.value}`).catch(() => undefined))?.price
   : undefined)
+const codeHelp = computed(() => {
+  if (!price.value) return t('home.codeHelp')
+  const priceText = t('cards.priceEach', {
+    price: formatNumber(price.value, 'currency'),
+  })
+  return `${t('home.codeHelp')} ${priceText}`
+})
 
 // The cards page sends players back here if the room answers that the game doesn't exist
 async function joinGame(cards: number) {
@@ -42,10 +50,10 @@ const today = napoletana[dayOfYear % napoletana.length]!
 </script>
 
 <template>
-  <div class="mx-auto flex w-full max-w-6xl flex-col gap-20 py-6 lg:gap-28 lg:py-12">
+  <div class="mx-auto flex w-full max-w-6xl flex-col gap-10 py-6 lg:py-12">
     <section class="grid items-center gap-12 lg:grid-cols-[1.05fr_1fr]">
       <div class="flex flex-col items-center gap-6 text-center lg:items-start lg:text-start">
-        <h1 class="text-5xl font-extrabold tracking-tight text-balance text-highlighted sm:text-7xl">
+        <h1 class="text-4xl font-semibold tracking-tight text-balance text-highlighted sm:text-6xl">
           {{ $t('home.welcome', [title]) }}
         </h1>
         <p class="max-w-prose text-lg text-muted text-pretty sm:text-xl">
@@ -60,9 +68,8 @@ const today = napoletana[dayOfYear % napoletana.length]!
           }" :defaultOpen="!!gameId">
             <UButton :label="$t('header.cards')" block icon="i-tabler-cards" size="xl" color="neutral" variant="outline" />
             <template #body>
-              <UFormField class="col-span-2" size="xl" :label="$t('game.id')" required
-                          :help="price ? $t('cards.priceEach', { price: $n(price, 'currency') }) : undefined">
-                <UInput v-model="gameId" :placeholder="$t('game.id')" icon="i-tabler-lock-password" class="w-full"
+              <UFormField class="col-span-2" size="xl" :label="$t('home.codeLabel')" required :help="codeHelp">
+                <UInput v-model="gameId" :placeholder="$t('home.codeLabel')" icon="i-tabler-lock-password" class="w-full"
                         :ui="{ base: 'tracking-wider tabular-nums' }" />
               </UFormField>
               <UButton v-for="n in 6" :key="n" :disabled="!valid" :label="$t('cards.quantity', [n], n)"
@@ -74,49 +81,49 @@ const today = napoletana[dayOfYear % napoletana.length]!
       </div>
 
       <div class="relative mx-auto w-full max-w-lg pt-10 pe-4" aria-hidden="true">
-        <div class="panel relative overflow-hidden border-[var(--print-line)] shadow-[0_24px_48px_-24px_rgb(28_25_23/0.35)] -rotate-2">
+        <div class="panel relative overflow-hidden border-[var(--print-line)] -rotate-2">
           <div class="flex items-center justify-between bg-primary px-4 py-2 text-xs text-white">
             <span class="font-medium tabular-nums">#1</span>
             <span class="tabular-nums">3/15</span>
           </div>
           <div class="grid grid-cols-9">
-            <span v-for="(n, i) in sample" :key="i" class="numero print aspect-square text-base sm:text-xl"
+            <span v-for="(n, i) in sample" :key="i" class="numero print aspect-square text-lg sm:text-xl"
                   :class="[!n && 'blank', i % 9 !== 8 && 'border-e', i < 18 && 'border-b']"
                   :data-state="marked.includes(n) ? 'on' : undefined">
               {{ n || '' }}
             </span>
           </div>
         </div>
-        <span class="absolute start-2 top-12 rotate-[-14deg] rounded-md border-2 border-primary bg-elevated px-2 py-0.5 text-sm font-extrabold uppercase tracking-wide text-primary">
+        <span class="absolute start-2 top-12 rotate-[-14deg] rounded-[var(--ui-radius)] border-2 border-primary bg-elevated px-2 py-0.5 text-sm font-semibold text-primary">
           Ambo!
         </span>
-        <div class="absolute -top-2 end-0 flex items-center gap-3 rounded-2xl border border-default bg-elevated py-2 ps-2 pe-4 shadow-[0_16px_32px_-16px_rgb(28_25_23/0.4)] rotate-3">
-          <span class="legno grid size-14 place-content-center rounded-full text-2xl font-bold text-tombola-800 tabular-nums">{{ today.number }}</span>
+        <div class="absolute -top-2 end-0 flex items-center gap-3 rounded-2xl border border-default bg-elevated py-2 ps-2 pe-4 rotate-3">
+          <span class="grid size-14 place-content-center rounded-full border-2 border-primary text-2xl font-semibold text-primary tabular-nums">{{ today.number }}</span>
           <span class="flex flex-col text-start leading-tight">
-            <span class="text-2xs font-medium uppercase tracking-wider text-muted">{{ $t('home.today') }}</span>
+            <span class="text-sm font-medium text-muted">{{ $t('home.today') }}</span>
             <span class="font-semibold text-highlighted">{{ today.original }}</span>
-            <span class="text-xs text-muted">{{ today.translated }}</span>
+            <span class="text-sm text-muted">{{ today.translated }}</span>
           </span>
         </div>
       </div>
     </section>
 
-    <section class="flex flex-col gap-8">
-      <h2 class="text-3xl font-bold tracking-tight text-highlighted sm:text-4xl">
+    <section class="flex flex-col gap-10">
+      <h2 class="text-4xl font-semibold tracking-tight text-highlighted">
         {{ $t('home.how') }}
       </h2>
-      <ol class="grid gap-8 sm:grid-cols-3">
+      <ol class="grid gap-10 sm:grid-cols-3">
         <li v-for="n in 3" :key="n" class="flex flex-col gap-2 border-t-2 border-primary pt-4">
-          <span class="text-4xl font-extrabold text-primary tabular-nums">{{ n }}</span>
+          <span class="text-4xl font-semibold text-primary tabular-nums">{{ n }}</span>
           <span class="text-lg font-semibold text-highlighted">{{ $t(`home.step${n}`) }}</span>
           <span class="text-muted text-pretty">{{ $t(`home.step${n}Text`) }}</span>
         </li>
       </ol>
     </section>
 
-    <section class="flex flex-col gap-8">
+    <section class="flex flex-col gap-10">
       <div class="flex flex-col gap-2">
-        <h2 class="text-3xl font-bold tracking-tight text-highlighted sm:text-4xl">
+        <h2 class="text-4xl font-semibold tracking-tight text-highlighted">
           {{ $t('home.prizes') }}
         </h2>
         <p class="text-muted">
@@ -125,9 +132,9 @@ const today = napoletana[dayOfYear % napoletana.length]!
       </div>
       <ul class="panel grid divide-y divide-default sm:grid-cols-5 sm:divide-x sm:divide-y-0">
         <li v-for="prize in prizes" :key="prize.name" class="flex items-center gap-4 p-5 sm:flex-col sm:items-start">
-          <span class="legno grid size-14 shrink-0 place-content-center rounded-full text-xl font-bold text-tombola-800 tabular-nums">{{ prize.count }}</span>
+          <span class="grid size-14 shrink-0 place-content-center rounded-full border-2 border-primary text-xl font-semibold text-primary tabular-nums">{{ prize.count }}</span>
           <span class="flex flex-col gap-1">
-            <span class="text-lg font-bold capitalize text-highlighted">{{ prize.name }}</span>
+            <span class="text-lg font-medium capitalize text-highlighted">{{ prize.name }}</span>
             <span class="text-sm text-muted text-pretty">{{ $t(`home.${prize.name}`) }}</span>
           </span>
         </li>

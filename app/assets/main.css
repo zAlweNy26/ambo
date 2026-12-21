@@ -118,6 +118,11 @@
   box-shadow: 0 6px 16px -6px rgb(60 35 10 / 0.45);
 }
 
+/* The round dish that holds the draw token */
+.legno-token {
+  box-shadow: 0 12px 32px -16px rgb(28 25 23 / 0.35);
+}
+
 /* Number states, shared by tabellone and cartelle:
    waiting = red print, drawn/marked = a wooden token with a red numeral, latest = token plus a red ring */
 .numero {
@@ -197,6 +202,7 @@
 }
 
 /* The red outline vanishes on the red header bar */
-header :focus-visible {
+header :focus-visible,
+.card-bar :focus-visible {
   outline-color: #ffffff;
 }

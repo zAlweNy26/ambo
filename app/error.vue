@@ -24,7 +24,7 @@ function handleError() {
 <template>
   <NuxtLayout name="default">
     <div class="flex grow flex-col items-center justify-center gap-8 px-4 py-12 text-center">
-      <div class="flex flex-col gap-4 text-4xl font-bold sm:text-5xl">
+      <div class="flex flex-col gap-4 text-4xl font-semibold sm:text-5xl">
         <span class="text-8xl font-semibold tracking-tight text-primary tabular-nums">{{ error.statusCode }}</span>
         <h1 class="font-semibold tracking-tight text-highlighted">
           {{ $t('error.routes.notAccessible') }}
