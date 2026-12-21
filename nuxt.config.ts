@@ -234,7 +234,7 @@ export default defineNuxtConfig({
         },
       ],
     },
-    workbox: {
+    generateSW: {
       globPatterns: ['**/*.{js,css,html,png,svg,ico}'],
       // Share card for crawlers only, not worth precaching on players' phones
       globIgnores: ['og-image.png'],

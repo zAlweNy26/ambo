@@ -50,18 +50,18 @@ export class GameRoom extends DurableObject<Env> {
     return this.state && { price: this.state.price }
   }
 
-  async fetch(request: Request) {
+  override async fetch(request: Request) {
     if (request.headers.get('upgrade') !== 'websocket') return new Response('Expected a WebSocket', { status: 426 })
     const { 0: client, 1: server } = new WebSocketPair()
     this.ctx.acceptWebSocket(server)
     return new Response(null, { status: 101, webSocket: client })
   }
 
-  async webSocketMessage(ws: WebSocket, message: string | ArrayBuffer) {
+  override async webSocketMessage(ws: WebSocket, message: string | ArrayBuffer) {
     if (typeof message === 'string') await dispatch(this.host(), connection(ws), message)
   }
 
-  async alarm() {
+  override async alarm() {
     await saveFinalStats(this.host())
     await this.host().clear()
   }

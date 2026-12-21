@@ -12,6 +12,7 @@ export default antfu({
   markdown: true,
   ignores: [
     'db/migrations/**',
+    '.impeccable/hook.cache.json',
   ],
   rules: {
     'node/prefer-global/process': 'off',

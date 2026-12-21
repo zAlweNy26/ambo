@@ -11,6 +11,6 @@ export default createHandler<Env & { ASSETS?: { fetch: (request: unknown) => Pro
   fetch(request, env, _context, url) {
     if (env.ASSETS && isPublicAssetURL(url.pathname)) return env.ASSETS.fetch(request)
     const id = url.pathname.match(/^\/room\/([0-9a-f]{8})$/)?.[1]
-    if (id) return env.ROOMS.get(env.ROOMS.idFromName(id)).fetch(request)
+    if (id) return env.ROOMS.get(env.ROOMS.idFromName(id)).fetch(request as unknown as RequestInfo)
   },
 })
