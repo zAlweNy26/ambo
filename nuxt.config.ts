@@ -16,6 +16,7 @@ export default defineNuxtConfig({
     '@nuxtjs/seo',
     '@nuxt/ui',
     '@nuxt/eslint',
+    'nuxt-security',
     // `_` prefix keeps es-toolkit out of the use* namespace (its default `use` overrides useHead, useDebounce, useThrottle…)
     [
       'nuxt-es-toolkit',
@@ -257,10 +258,71 @@ export default defineNuxtConfig({
     },
   },
 
+  security: {
+    // HSTS and rate limiting stay at the Cloudflare edge (owner-managed)
+    headers: {
+      contentSecurityPolicy: {
+        'default-src': ['\'self\''],
+        'script-src': ['\'self\'', '\'unsafe-inline\''],
+        'style-src': ['\'self\'', '\'unsafe-inline\''],
+        'img-src': ['\'self\'', 'data:', 'blob:'],
+        'font-src': ['\'self\'', 'data:'],
+        'connect-src': ['\'self\''],
+        'manifest-src': ['\'self\''],
+        'worker-src': ['\'self\'', 'blob:'],
+        'object-src': ['\'none\''],
+        'base-uri': ['\'self\''],
+        'form-action': ['\'self\''],
+        'frame-ancestors': ['\'none\''],
+        'script-src-attr': false as const,
+        'upgrade-insecure-requests': false as const,
+      },
+      strictTransportSecurity: false,
+      xFrameOptions: 'DENY',
+      xContentTypeOptions: 'nosniff',
+      referrerPolicy: 'strict-origin-when-cross-origin',
+      permissionsPolicy: {
+        'camera': [],
+        'microphone': [],
+        'geolocation': [],
+        'payment': [],
+        'usb': [],
+        'display-capture': false as const,
+        'fullscreen': false as const,
+      },
+      // Keep the base header set unchanged; the module only takes over these headers
+      crossOriginEmbedderPolicy: false,
+      crossOriginOpenerPolicy: false,
+      crossOriginResourcePolicy: false,
+      originAgentCluster: false,
+      xDNSPrefetchControl: false,
+      xDownloadOptions: false,
+      xPermittedCrossDomainPolicies: false,
+      xXSSProtection: false,
+    },
+    contentSecurityPolicyReportOnly: true,
+    rateLimiter: false,
+    requestSizeLimiter: false,
+    xssValidator: false,
+    corsHandler: false,
+    allowedMethodsRestricter: false,
+    sri: false,
+    removeLoggers: false,
+    // The SSG export duplicates the global headers and misses trailing-slash paths on Cloudflare
+    ssg: false,
+  },
+
   routeRules: {
     '/': { prerender: true },
     '/contacts': { prerender: true },
     '/terms': { prerender: true },
+    '/**': {
+      headers: {
+        'Content-Security-Policy': 'frame-ancestors \'none\'',
+        'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
+        'Content-Security-Policy-Report-Only': 'default-src \'self\'; script-src \'self\' \'unsafe-inline\'; style-src \'self\' \'unsafe-inline\'; img-src \'self\' data: blob:; font-src \'self\' data:; connect-src \'self\'; manifest-src \'self\'; worker-src \'self\' blob:; object-src \'none\'; base-uri \'self\'; form-action \'self\'; frame-ancestors \'none\'',
+      },
+    },
   },
 
   hooks: {

@@ -57,6 +57,8 @@ export class GameRoom extends DurableObject<Env> {
 
   override async fetch(request: Request) {
     if (request.headers.get('upgrade') !== 'websocket') return new Response('Expected a WebSocket', { status: 426 })
+    const origin = request.headers.get('origin')
+    if (origin && origin !== new URL(request.url).origin) return new Response('Forbidden origin', { status: 403 })
     const { 0: client, 1: server } = new WebSocketPair()
     this.ctx.acceptWebSocket(server)
     return new Response(null, { status: 101, webSocket: client })
