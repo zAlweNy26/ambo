@@ -1,6 +1,8 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
+import { existsSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { useNuxt } from 'nuxt/kit'
 import { voidPlugin } from 'void'
 
 export default defineNuxtConfig({
@@ -328,13 +330,17 @@ export default defineNuxtConfig({
   hooks: {
     // Keep prerendered legal and contact pages, and their route chunks, out of the precache
     'pwa:beforeBuildServiceWorker': async function (options) {
-      const manifestPath = resolve(import.meta.dirname, '.nuxt/dist/server/client.manifest.mjs')
+      const ignores = options.generateSW?.globIgnores
+      if (!ignores) return
+      const manifestPath = resolve(useNuxt().options.buildDir, 'dist/server/client.manifest.mjs')
+      if (!existsSync(manifestPath)) {
+        console.warn('[pwa] Client manifest not found; skipping page chunk pruning in the service worker')
+        return
+      }
       const manifest = (await import(/* @vite-ignore */ `${pathToFileURL(manifestPath).href}?t=${Date.now()}`) as {
         default: Record<string, { file?: string }>
       }).default
       const kept = new Set(['pages/index.vue', 'pages/cards.vue', 'pages/board.vue'])
-      const ignores = options.generateSW?.globIgnores
-      if (!ignores) return
       for (const [key, entry] of Object.entries(manifest)) {
         if (key.startsWith('pages/') && !kept.has(key) && entry.file)
           ignores.push(`_nuxt/${entry.file}`)
