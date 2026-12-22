@@ -25,6 +25,7 @@ const { title } = useAppConfig()
           {{ $t('donate.with') }} PayPal
         </ULink>
         <LanguageSwitch />
+        <ThemeSwitch />
       </nav>
     </div>
   </footer>

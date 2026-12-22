@@ -62,7 +62,6 @@ const head = useLocaleHead({
         </template>
       </Head>
       <Body class="flex min-h-dvh flex-col motion-safe:scroll-smooth antialiased transition-colors">
-        <NavHeader />
         <AdvicePwa />
         <slot />
         <NavFooter />

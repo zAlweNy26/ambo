@@ -41,11 +41,6 @@ onMounted(() => {
 
 const cards = TABELLONE.map(card => card.filter(Boolean))
 
-const smirkOptions = SMORFIE.map(value => ({
-  label: _Capitalize(value),
-  value,
-}))
-
 const toast = useToast()
 const { t } = useI18n()
 const { title } = useAppConfig()
@@ -116,17 +111,6 @@ const pot = computed(() => settings.value.perCard
 const price = computed(() => settings.value.perCard
   ? settings.value.price
   : undefined)
-const splittedPrize = computed(() => splitPrize(pot.value, settings.value.split))
-const wonPrizes = computed(() => prizeWinners(pot.value, winners.value, settings.value.split))
-const customSplit = computed({
-  get: () => !!settings.value.split,
-  set: on => settings.value.split = on
-    ? { ...DEFAULT_SPLIT }
-    : undefined,
-})
-const splitTotal = computed(() => settings.value.split
-  ? Object.values(settings.value.split).reduce((a, b) => a + b, 0)
-  : 100)
 
 let drawDone: (() => void) | undefined
 
@@ -287,6 +271,12 @@ watch(canDraw, ok => ok || (autoDraw.value = false))
         </div>
         <span class="text-sm font-semibold tabular-nums">{{ extractedNumbers.length }}<span class="font-normal text-muted">/90</span></span>
       </div>
+      <UCollapsible class="flex flex-col gap-2 w-full lg:hidden">
+        <UButton label="Settings" color="neutral" icon="i-tabler-settings" variant="soft" trailingIcon="i-tabler-chevron-down" block />
+        <template #content>
+          <BoardSettings v-model="settings" v-model:auto-draw="autoDraw" :speech-supported="isSpeechSupported" :can-draw="canDraw" :pot="pot" :sold="sold" :winners="winners" class="p-4" />
+        </template>
+      </UCollapsible>
     </div>
 
     <div class="grid grow items-start gap-5 lg:grid-cols-[16rem_1fr] xl:grid-cols-[16rem_1fr_17rem]">
@@ -306,11 +296,6 @@ watch(canDraw, ok => ok || (autoDraw.value = false))
         </div>
         <UButton icon="i-tabler-arrow-big-down-lines" :disabled="!canDraw" size="xl" block loadingAuto
                  :label="$t('board.draw')" @click="extractNumber" />
-        <div class="flex w-full items-center justify-between gap-3">
-          <USwitch v-model="autoDraw" :disabled="!canDraw" :label="$t('board.autoDraw')" />
-          <UInputNumber v-if="autoDraw" v-model="settings.drawEvery" :min="3" :max="120" size="sm" class="w-24 shrink-0"
-                        :format-options="{ style: 'unit', unit: 'second' }" :aria-label="$t('board.drawEvery')" />
-        </div>
         <UModal v-model:open="roundOpen" :title="$t('round.title')" :description="$t('round.description')"
                 :ui="{ footer: 'justify-between gap-8', content: 'sm:max-w-sm' }">
           <UButton icon="i-tabler-refresh" color="neutral" variant="outline" block :disabled="!extractedNumbers.length"
@@ -322,7 +307,7 @@ watch(canDraw, ok => ok || (autoDraw.value = false))
         </UModal>
       </div>
 
-      <div class="panel grid select-none border-[var(--print-line)] sm:grid-cols-2 lg:row-span-2 xl:row-span-1">
+      <div class="panel grid select-none border-(--print-line) sm:grid-cols-2 lg:row-span-2 xl:row-span-1">
         <p class="sr-only">
           {{ $t('board.stateSummary', { n: extractedNumbers.length }) }}
         </p>
@@ -335,41 +320,8 @@ watch(canDraw, ok => ok || (autoDraw.value = false))
         </div>
       </div>
 
-      <div class="panel flex flex-col gap-4 p-4 lg:col-start-1 xl:col-start-auto">
-        <USelect v-model="settings.smirk" :placeholder="$t('board.smirk')" class="w-full"
-                 :aria-label="$t('board.smirk')" :items="smirkOptions" />
-        <USwitch v-if="isSpeechSupported" v-model="settings.autoAnnounce" :disabled="!settings.smirk" :label="$t('board.announcer')" />
-        <USwitch v-model="settings.playBoard" :label="$t('board.playBoard')" />
-        <USwitch v-model="settings.perCard" :label="$t('board.perCard')" />
-        <UFormField v-if="settings.perCard" :label="$t('board.price')"
-                    :help="$t('board.pot', { n: sold, total: $n(pot, 'currency') }, sold)">
-          <UInputNumber v-model="settings.price" :min="0.1" :step="0.1" class="w-full" />
-        </UFormField>
-        <UFormField v-else :label="$t('board.prize')">
-          <UInputNumber v-model="settings.totalPrize" :min="0.1" :step="0.1" class="w-full" />
-        </UFormField>
-        <USwitch v-model="customSplit" :label="$t('board.customSplit')" />
-        <dl v-if="pot > 0 || settings.split" class="divide-y divide-default text-sm">
-          <template v-for="(value, name) in splittedPrize" :key="name">
-            <div v-if="settings.split || isPrizeOn(name)" class="flex items-center justify-between gap-2 py-1.5">
-              <dt class="text-muted">
-                <span class="capitalize">{{ name }}</span>
-                <span v-for="(w, i) in wonPrizes[name]" :key="i" class="block text-sm font-medium text-highlighted">
-                  <UIcon name="i-tabler-trophy" class="size-3.5 align-[-2px] text-primary" />
-                  {{ w.player }}<template v-if="wonPrizes[name].length > 1"> · {{ $n(w.amount, 'currency') }}</template>
-                </span>
-              </dt>
-              <dd class="flex items-center gap-2">
-                <UInputNumber v-if="settings.split" v-model="settings.split[name]" :min="0" :max="100" size="xs" class="w-20"
-                              :format-options="{ style: 'unit', unit: 'percent' }" :aria-label="$t('board.share', { prize: name })" />
-                <span class="font-medium tabular-nums">{{ $n(value, 'currency') }}</span>
-              </dd>
-            </div>
-          </template>
-        </dl>
-        <p v-if="splitTotal !== 100" class="text-sm text-primary">
-          {{ $t('board.splitTotal', [splitTotal]) }}
-        </p>
+      <div class="panel lg:flex flex-col gap-4 p-4 hidden lg:col-start-1 xl:col-start-auto">
+        <BoardSettings v-model="settings" v-model:auto-draw="autoDraw" :speech-supported="isSpeechSupported" :can-draw="canDraw" :pot="pot" :sold="sold" :winners="winners" />
         <div class="flex flex-col gap-2 border-t border-default pt-4">
           <p class="flex justify-between gap-2 text-sm">
             <span class="font-medium text-highlighted">{{ $t('board.players', [players.length], players.length) }}</span>
